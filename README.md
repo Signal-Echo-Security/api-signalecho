@@ -38,6 +38,8 @@ Use an independent synthetic database. Set `SIGNAL_ECHO_MIGRATION_DATABASE_URL` 
 
 Set `SIGNAL_ECHO_COMMUNITY_DATABASE_URL` to the runtime connection string and start with `PORT=3100 yarn start` for the integrated local frontend. Containers listen with `HOST=0.0.0.0 PORT=8080`. Use the same database configuration for `yarn moderate` from the restricted operator environment. The database readiness endpoint checks schema access and the liveness endpoint checks the process. The review queue and published alerts have PostgreSQL persistence. The printable private draft stays in the browser.
 
+Set `SIGNAL_ECHO_WEB_DIST` to the directory containing the built web app to serve it on the API's HTTPS origin behind the deployment ingress. This mode requires PostgreSQL. Build the web app with `VITE_SIGNAL_ECHO_COMMUNITY_LIVE=true` to enable the same-origin community API.
+
 Set `SIGNAL_ECHO_TEST_DATABASE_URL` to a disposable migrated PostgreSQL database before running `yarn test` to include the PostgreSQL checks. Plan backup and restore with the [Signal Echo Terraformer](https://github.com/Signal-Echo-Security/signalecho-terraformer/tree/master/lab).
 
 ## Rebuild the public alert projection
