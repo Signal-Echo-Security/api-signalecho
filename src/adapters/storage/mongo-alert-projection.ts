@@ -18,7 +18,7 @@ export class MongoAlertProjection implements PublishedAlertProjection {
       appName: "signal-echo-public-alert-projection",
       maxPoolSize: 2,
       serverSelectionTimeoutMS: 3000,
-      timeoutMS: 5000,
+      socketTimeoutMS: 5000,
       writeConcern: { w: "majority" },
     });
   }
