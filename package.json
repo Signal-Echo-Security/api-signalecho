@@ -1,0 +1,31 @@
+{
+  "name": "api-signalecho",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/framework/start.js",
+    "test": "node --test test/*.test.mjs",
+    "moderate": "node dist/framework/moderate.js",
+    "migrate": "node dist/framework/migrate.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.0",
+    "@nestjs/core": "12.6.0",
+    "@nestjs/platform-express": "12.6.0",
+    "@signalecho/contracts": "portal:../../libs/signalecho-lib-contracts",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/pg": "8.23.1",
+    "typescript": "5.9.3"
+  }
+}
