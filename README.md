@@ -38,4 +38,14 @@ Use an independent synthetic database. Set `SIGNAL_ECHO_MIGRATION_DATABASE_URL` 
 
 Set `SIGNAL_ECHO_COMMUNITY_DATABASE_URL` to the runtime connection string and start with `PORT=3100 yarn start` for the integrated local frontend. Containers listen with `HOST=0.0.0.0 PORT=8080`. Use the same database configuration for `yarn moderate` from the restricted operator environment. The database readiness endpoint checks schema access and the liveness endpoint checks the process. The review queue and published alerts have PostgreSQL persistence. The printable private draft stays in the browser.
 
-Set `SIGNAL_ECHO_TEST_DATABASE_URL` to a disposable migrated PostgreSQL database before running `yarn test` to include the PostgreSQL checks. Plan backup and restore with the [Signal Echo Terraformer](https://github.com/Signal-Echo-Security/signalecho-terraformer/tree/master/lab). Published records are currently read from PostgreSQL while the rebuildable NoSQL adapters are tracked separately.
+Set `SIGNAL_ECHO_TEST_DATABASE_URL` to a disposable migrated PostgreSQL database before running `yarn test` to include the PostgreSQL checks. Plan backup and restore with the [Signal Echo Terraformer](https://github.com/Signal-Echo-Security/signalecho-terraformer/tree/master/lab).
+
+## Rebuild the public alert projection
+
+Configure `SIGNAL_ECHO_COMMUNITY_DATABASE_URL` for the canonical PostgreSQL source and `SIGNAL_ECHO_ALERTS_MONGODB_URI` for the selected MongoDB Atlas Free target. Use an Atlas identity scoped to `signalecho.public_alert_feed` and TLS. The runtime can invoke `dist/framework/project-alerts.js` as a one-off command with the image entrypoint. In a source checkout, run `yarn project:alerts` after building.
+
+The projection contains the same latest 50 reviewed alerts as the public API, with their IDs, categories, reviewed summaries and publication timestamps. It uses one indexed document with `_id: "published"` in `signalecho.public_alert_feed`. Each rebuild replaces the public array atomically, removing entries absent from the source snapshot. Run the same command against a second isolated Atlas target to rebuild the feed using the existing PostgreSQL publication state.
+
+An operator's successful PostgreSQL publication refreshes the projection when its URI is configured. A projection failure leaves the publication committed and the command reports that the operator can retry with `yarn project:alerts`. PostgreSQL serves the public API and supplies the rebuild source. Assign a single PostgreSQL source to each projection target.
+
+The integration test requires a separate migrated disposable PostgreSQL database in `SIGNAL_ECHO_PROJECTION_TEST_POSTGRES_URL` and two independent disposable MongoDB instances in `SIGNAL_ECHO_PROJECTION_TEST_MONGODB_URI` and `SIGNAL_ECHO_PROJECTION_TEST_RECOVERY_MONGODB_URI`. Use synthetic data for all three databases.

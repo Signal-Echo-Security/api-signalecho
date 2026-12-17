@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { CustomException } from "@signalecho/contracts";
+import { PostgresCommunityStore } from "../adapters/storage/postgres-community.js";
+import { refreshMongoAlertProjection } from "./alert-projection.js";
 import { communityDatabaseFromEnvironment, createCommunityStore } from "./community-store.js";
 
 const [command, id, summaryFile] = process.argv.slice(2);
@@ -12,6 +14,15 @@ try {
       console.log(JSON.stringify(await store.pending(), null, 2));
     } else if (command === "publish" && id && summaryFile && await store.publish(id, readFileSync(summaryFile, "utf8"))) {
       console.log("Alert published.");
+      const mongoUri = process.env.SIGNAL_ECHO_ALERTS_MONGODB_URI;
+      if (mongoUri && store instanceof PostgresCommunityStore) {
+        try {
+          await refreshMongoAlertProjection(store, mongoUri);
+        } catch {
+          console.error("The alert is published in PostgreSQL. MongoDB refresh failed. Run yarn project:alerts.");
+          process.exitCode = 1;
+        }
+      }
     } else if (command === "reject" && id && await store.reject(id)) {
       console.log("Submission rejected.");
     } else {
