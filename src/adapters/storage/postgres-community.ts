@@ -1,9 +1,11 @@
 import { Pool } from "pg";
+import type { PoolClient } from "pg";
 import { parseCommunitySubmission, parsePublishedAlerts } from "@signalecho/contracts";
 import type { CommunitySubmission, PublishedAlert } from "@signalecho/contracts";
+import type { PublishedAlertSnapshotSource } from "../../application/alert-projection.js";
 import type { ModeratedCommunityStore } from "../../application/community.js";
 
-export class PostgresCommunityStore implements ModeratedCommunityStore {
+export class PostgresCommunityStore implements ModeratedCommunityStore, PublishedAlertSnapshotSource {
   private readonly pool: Pool;
 
   constructor(connectionString: string) {
@@ -19,11 +21,25 @@ export class PostgresCommunityStore implements ModeratedCommunityStore {
   }
 
   async published(): Promise<PublishedAlert[]> {
-    const { rows } = await this.pool.query<CommunitySubmission & { publishedAt: Date }>(`
-      SELECT id, kind, summary, published_at AS "publishedAt" FROM signalecho_community.alerts
-      WHERE state = 'published' ORDER BY published_at DESC, id DESC LIMIT 50
-    `);
-    return parsePublishedAlerts(rows.map((row) => ({ ...row, publishedAt: row.publishedAt.toISOString() })));
+    return this.readPublished(this.pool);
+  }
+
+  async withPublishedSnapshot<T>(copy: (alerts: readonly PublishedAlert[]) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    let discard = false;
+    try {
+      await client.query("BEGIN");
+      // Serialize snapshots before reading so a slow rebuild cannot overwrite a newer feed.
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('signalecho_community.public_feed'))");
+      const result = await copy(await this.readPublished(client));
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      discard = true;
+      throw error;
+    } finally {
+      client.release(discard);
+    }
   }
 
   async ready(): Promise<void> {
@@ -61,5 +77,13 @@ export class PostgresCommunityStore implements ModeratedCommunityStore {
 
   async onModuleDestroy(): Promise<void> {
     await this.pool.end();
+  }
+
+  private async readPublished(connection: Pick<PoolClient, "query">): Promise<PublishedAlert[]> {
+    const { rows } = await connection.query<CommunitySubmission & { publishedAt: Date }>(`
+      SELECT id, kind, summary, published_at AS "publishedAt" FROM signalecho_community.alerts
+      WHERE state = 'published' ORDER BY published_at DESC, id DESC LIMIT 50
+    `);
+    return parsePublishedAlerts(rows.map((row) => ({ ...row, publishedAt: row.publishedAt.toISOString() })));
   }
 }
