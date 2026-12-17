@@ -2,6 +2,8 @@
 
 NestJS foundation for Signal Echo’s product API. Domain, application, adapters and framework composition have independent roles. The initial runtime exposes process health and readiness endpoints. Data access and identity integrations follow the [Signal Echo specification](https://github.com/Signal-Echo-Security/hub-signalecho/blob/develop/SPECS-FULL-SIGNAL-ECHO.md).
 
+Signal Echo source code is licensed under [Apache-2.0](./LICENSE). Third-party components retain their applicable terms.
+
 From this checkout within the hub, first build the contracts library, then run:
 
 ```sh
@@ -41,7 +43,3 @@ Set `SIGNAL_ECHO_COMMUNITY_DATABASE_URL` to the runtime connection string and st
 Set `SIGNAL_ECHO_WEB_DIST` to the directory containing the built web app to serve it on the API's HTTPS origin behind the deployment ingress. This mode requires PostgreSQL. Build the web app with `VITE_SIGNAL_ECHO_COMMUNITY_LIVE=true` to enable the same-origin community API.
 
 Set `SIGNAL_ECHO_TEST_DATABASE_URL` to a disposable migrated PostgreSQL database before running `yarn test` to include the PostgreSQL checks. Plan backup and restore with the [Signal Echo Terraformer](https://github.com/Signal-Echo-Security/signalecho-terraformer/tree/master/lab). Published records are currently read from PostgreSQL while the rebuildable NoSQL adapters are tracked separately.
-
-## License
-
-Signal Echo source code is licensed under [Apache-2.0](./LICENSE). Third-party components and assets retain their applicable terms.
