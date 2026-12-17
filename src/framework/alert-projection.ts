@@ -5,8 +5,9 @@ import type { PublishedAlertSnapshotSource } from "../application/alert-projecti
 export async function refreshMongoAlertProjection(
   source: PublishedAlertSnapshotSource,
   mongoUri: string,
+  databaseName?: string,
 ): Promise<number> {
-  const projection = new MongoAlertProjection(mongoUri);
+  const projection = new MongoAlertProjection(mongoUri, databaseName);
   try {
     return await rebuildAlertProjection(source, projection);
   } finally {

@@ -15,13 +15,15 @@ const mongoUri = process.env.SIGNAL_ECHO_PROJECTION_TEST_MONGODB_URI;
 const recoveryUri = process.env.SIGNAL_ECHO_PROJECTION_TEST_RECOVERY_MONGODB_URI;
 const run = promisify(execFile);
 
-function command(script, args, uri) {
+function command(script, args, uri, databaseName) {
   const env = {
     ...process.env,
     SIGNAL_ECHO_COMMUNITY_DATABASE_URL: postgresUrl,
     SIGNAL_ECHO_ALERTS_MONGODB_URI: uri,
   };
   delete env.SIGNAL_ECHO_LOCAL_COMMUNITY_DB;
+  delete env.SIGNAL_ECHO_ALERTS_MONGODB_DATABASE;
+  if (databaseName !== undefined) env.SIGNAL_ECHO_ALERTS_MONGODB_DATABASE = databaseName;
   return run(process.execPath, [`dist/framework/${script}.js`, ...args], { env });
 }
 
@@ -55,22 +57,25 @@ test("projects only reviewed alerts and rebuilds them on a second MongoDB instan
   const reviewedSummary = "Fake delivery messages may claim an additional fee is required.";
   const summaryPath = join(work, "approved-summary.txt");
   await writeFile(summaryPath, reviewedSummary);
-  const publish = (id, uri) => command("moderate", ["publish", id, summaryPath], uri);
-  const rebuild = (uri) => command("project-alerts", [], uri);
-  const feed = (client) => client.db("signalecho").collection("public_alert_feed");
-  const document = (client) => feed(client).findOne({ _id: "published" });
+  const publish = (id, uri, databaseName) => command("moderate", ["publish", id, summaryPath], uri, databaseName);
+  const rebuild = (uri, databaseName) => command("project-alerts", [], uri, databaseName);
+  const feed = (client, databaseName = "signalecho") => client.db(databaseName).collection("public_alert_feed");
+  const document = (client, databaseName) => feed(client, databaseName).findOne({ _id: "published" });
+  const primaryDatabase = "signalecho_dev";
 
-  assert.match((await publish(first.id, mongoUri)).stdout, /Alert published[.]/);
-  const original = await document(primary);
+  assert.match((await publish(first.id, mongoUri, primaryDatabase)).stdout, /Alert published[.]/);
+  const original = await document(primary, primaryDatabase);
   assert.equal(original.schemaVersion, 1);
   assert.deepEqual(original.alerts, await source.published());
   assert.deepEqual(original.alerts.map(({ id }) => id), [first.id]);
   assert.deepEqual(Object.keys(original.alerts[0]).sort(), ["id", "kind", "publishedAt", "summary"]);
   assert.equal(original.alerts[0].summary, reviewedSummary);
 
-  await Promise.all([rebuild(mongoUri), rebuild(mongoUri)]);
-  assert.deepEqual((await document(primary)).alerts, original.alerts);
-  assert.equal(await feed(primary).countDocuments(), 1);
+  await Promise.all([rebuild(mongoUri, primaryDatabase), rebuild(mongoUri, primaryDatabase)]);
+  await assert.rejects(rebuild(mongoUri, ""), { code: 1 });
+  assert.deepEqual((await document(primary, primaryDatabase)).alerts, original.alerts);
+  assert.equal(await feed(primary, primaryDatabase).countDocuments(), 1);
+  assert.equal(await document(primary), null);
   await rebuild(recoveryUri);
   assert.deepEqual((await document(recovery)).alerts, original.alerts);
 
@@ -81,7 +86,7 @@ test("projects only reviewed alerts and rebuilds them on a second MongoDB instan
     return true;
   });
   assert.equal((await source.published()).some(({ id }) => id === second.id), true);
-  assert.deepEqual((await document(primary)).alerts, original.alerts);
+  assert.deepEqual((await document(primary, primaryDatabase)).alerts, original.alerts);
 
   await fixtureWriter.connect();
   await fixtureWriter.query("DELETE FROM signalecho_community.alerts WHERE id = $1", [first.id]);

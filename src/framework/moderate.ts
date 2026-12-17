@@ -17,7 +17,7 @@ try {
       const mongoUri = process.env.SIGNAL_ECHO_ALERTS_MONGODB_URI;
       if (mongoUri && store instanceof PostgresCommunityStore) {
         try {
-          await refreshMongoAlertProjection(store, mongoUri);
+          await refreshMongoAlertProjection(store, mongoUri, process.env.SIGNAL_ECHO_ALERTS_MONGODB_DATABASE);
         } catch {
           console.error("The alert is published in PostgreSQL. MongoDB refresh failed. Run yarn project:alerts.");
           process.exitCode = 1;

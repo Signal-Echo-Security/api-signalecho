@@ -13,7 +13,8 @@ interface PublicAlertFeedDocument {
 export class MongoAlertProjection implements PublishedAlertProjection {
   private readonly client: MongoClient;
 
-  constructor(uri: string) {
+  constructor(uri: string, private readonly databaseName = "signalecho") {
+    if (databaseName.trim() === "") throw new Error("The MongoDB projection database name must not be blank.");
     this.client = new MongoClient(uri, {
       appName: "signal-echo-public-alert-projection",
       maxPoolSize: 2,
@@ -25,7 +26,7 @@ export class MongoAlertProjection implements PublishedAlertProjection {
 
   async replace(alerts: readonly PublishedAlert[]): Promise<void> {
     const publicAlerts = parsePublishedAlerts(alerts);
-    const feed = this.client.db("signalecho").collection<PublicAlertFeedDocument>("public_alert_feed");
+    const feed = this.client.db(this.databaseName).collection<PublicAlertFeedDocument>("public_alert_feed");
     const reservation = await feed.findOneAndUpdate(
       { _id: "published" },
       { $inc: { rebuildVersion: 1 }, $setOnInsert: { schemaVersion: 1, alerts: [] } },

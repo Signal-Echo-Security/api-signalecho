@@ -12,7 +12,7 @@ if (!postgresUrl || sqliteFile || !mongoUri) {
   try {
     const source = new PostgresCommunityStore(postgresUrl);
     try {
-      const count = await refreshMongoAlertProjection(source, mongoUri);
+      const count = await refreshMongoAlertProjection(source, mongoUri, process.env.SIGNAL_ECHO_ALERTS_MONGODB_DATABASE);
       console.log(`Public alert projection refreshed (${count} alerts).`);
     } finally {
       await source.onModuleDestroy();
