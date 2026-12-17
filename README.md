@@ -2,6 +2,8 @@
 
 NestJS foundation for Signal Echo’s product API. Domain, application, adapters and framework composition have independent roles. The initial runtime exposes process health and readiness endpoints. Data access and identity integrations follow the [Signal Echo specification](https://github.com/Signal-Echo-Security/hub-signalecho/blob/develop/SPECS-FULL-SIGNAL-ECHO.md).
 
+Signal Echo source code is licensed under [Apache-2.0](./LICENSE). Third-party components retain their applicable terms.
+
 From this checkout within the hub, first build the contracts library, then run:
 
 ```sh
