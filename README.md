@@ -13,6 +13,12 @@ yarn test
 yarn start
 ```
 
+## Coverage
+
+The hosted workflow uses disposable PostgreSQL databases and two isolated MongoDB services. Keep the four test connection variables below separate from shared and production databases. Run `yarn test:coverage` after migrating both test databases. The serial Node suite covers HTTP, CLI, persistence, rejection and projection recovery. Local runs without the fixtures skip integration tests and cannot qualify a release.
+
+CI checks all four coverage metrics at 100% and compares the LCOV source inventory with tracked TypeScript. Only protected pushes to `develop` upload `lcov.info` as `sonarqube-lcov`.
+
 ## Local community preview
 
 Use a fresh local database and synthetic submissions. The API accepts a short, separately written summary for moderation and lists only published alerts. The personal print draft is handled entirely by the browser.
