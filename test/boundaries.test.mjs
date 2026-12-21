@@ -71,6 +71,8 @@ test("a failed snapshot releases the transaction and idle errors are sanitized",
   store.pool.emit("error", new Error("sensitive connection information"));
   assert.deepEqual(error.mock.calls[0].arguments, ["An idle community database connection was closed."]);
   await assert.rejects(store.withPublishedSnapshot(async () => { throw new Error("copy failed"); }), /copy failed/);
+  assert.equal(store.pool.totalCount, 0);
   assert.equal(await store.withPublishedSnapshot(async () => "retried"), "retried");
+  assert.equal(store.pool.idleCount, 1);
   assert.equal(await store.publish(randomUUID(), submission.summary), false);
 });

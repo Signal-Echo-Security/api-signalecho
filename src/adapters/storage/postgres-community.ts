@@ -26,19 +26,18 @@ export class PostgresCommunityStore implements ModeratedCommunityStore, Publishe
 
   async withPublishedSnapshot<T>(copy: (alerts: readonly PublishedAlert[]) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();
-    let discard = false;
+    // Only a completed transaction can safely return its connection to the pool.
+    let committed = false;
     try {
       await client.query("BEGIN");
       // Serialize snapshots before reading so a slow rebuild cannot overwrite a newer feed.
       await client.query("SELECT pg_advisory_xact_lock(hashtext('signalecho_community.public_feed'))");
       const result = await copy(await this.readPublished(client));
       await client.query("COMMIT");
+      committed = true;
       return result;
-    } catch (error) {
-      discard = true;
-      throw error;
     } finally {
-      client.release(discard);
+      client.release(!committed);
     }
   }
 
