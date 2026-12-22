@@ -1,0 +1,8 @@
+{
+  "all": true,
+  "src": ["dist"],
+  "include": ["dist/**/*.js", "src/**/*.ts"],
+  "reporter": ["text", "lcovonly"],
+  "check-coverage": true,
+  "100": true
+}

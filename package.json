@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "test:coverage": "tsc -p tsconfig.json --sourceMap && c8 node --test --test-concurrency=1 test/*.test.mjs",
     "start": "node dist/framework/start.js",
     "test": "node --test test/*.test.mjs",
     "moderate": "node dist/framework/moderate.js",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@types/node": "26.6.6",
     "@types/pg": "8.23.1",
+    "c8": "12.0.0",
     "typescript": "5.9.3"
   }
 }
